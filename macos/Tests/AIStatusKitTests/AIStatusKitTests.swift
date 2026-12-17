@@ -82,7 +82,12 @@ final class ViewTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         if let folder = ProcessInfo.processInfo.environment["SNAPSHOTS"] {
-            let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            // Twice the size in points, as on a Retina screen.
+            let rep = try XCTUnwrap(NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width * 2), pixelsHigh: Int(host.bounds.height * 2),
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+            rep.size = host.bounds.size
             host.cacheDisplay(in: host.bounds, to: rep)
             let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
             try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
@@ -111,7 +116,11 @@ final class ViewTests: XCTestCase {
         XCTAssertTrue(again.detailed)
         XCTAssertTrue(again.startHidden)
         XCTAssertFalse(again.onTop)
-        try snapshot(SettingsView(model: m), "settings")
+        try snapshot(SettingsView(model: model(1, 1)), "settings")
+        // Under the test runner the icon has to be given by hand; this also proves that the file is readable.
+        let icon = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../AppIcon.icns").standardized
+        _ = NSApplication.shared
+        NSApp.applicationIconImage = try XCTUnwrap(NSImage(contentsOf: icon))
         try snapshot(AboutView(), "about")
     }
 

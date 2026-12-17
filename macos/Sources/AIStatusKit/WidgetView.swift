@@ -91,10 +91,10 @@ struct WidgetView: View {
     }
 
     private func row(_ name: String, _ value: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Text(name).foregroundStyle(.secondary).fixedSize()
-            Spacer(minLength: 0)
-            Text(value).lineLimit(1).truncationMode(.middle)
+            Text(value).lineLimit(1).truncationMode(.middle).help(value)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.system(size: 12))
     }
