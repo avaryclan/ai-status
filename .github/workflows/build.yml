@@ -1,0 +1,78 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: .\build.cmd
+        shell: cmd
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            dist/AIStatusSetup.exe
+            dist/AIStatus.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        working-directory: macos
+        run: |
+          mkdir -p "$RUNNER_TEMP/snapshots"
+          SNAPSHOTS="$RUNNER_TEMP/snapshots" swift test
+      - run: bash macos/build.sh
+      - name: Run the packed program
+        run: bash macos/smoke-test.sh "$RUNNER_TEMP/snapshots"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: macos-snapshots
+          path: ${{ runner.temp }}/snapshots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/AIStatus.dmg
+          if-no-files-found: error
+
+  # A tag such as v1.2.0 makes a draft release; it is published by hand on GitHub.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{windows,macos}"
+          path: files
+          merge-multiple: true
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/.*const string Version = "\([0-9.]*\)".*/\1/p' src/shared/Product.cs)"
+          [ "v$version" = "$TAG" ] || { echo "tag $TAG does not match version $version"; exit 1; }
+          cd files
+          sha256sum AIStatusSetup.exe AIStatus.exe AIStatus.dmg > SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "AI Status $version" --notes-file "../docs/releases/$TAG.md" \
+            AIStatusSetup.exe AIStatus.exe AIStatus.dmg SHA256SUMS.txt
