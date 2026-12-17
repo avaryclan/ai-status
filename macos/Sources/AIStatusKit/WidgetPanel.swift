@@ -7,9 +7,11 @@ final class WidgetPanel: NSPanel, NSWindowDelegate {
     private let model: Model
     private var changes: Set<AnyCancellable> = []
     private var placing = false
+    private let host: DraggableHostingView
 
     init(model: Model, menu: NSMenu) {
         self.model = model
+        host = DraggableHostingView(rootView: WidgetView(model: model))
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         title = Product.name
         isOpaque = false
@@ -17,9 +19,12 @@ final class WidgetPanel: NSPanel, NSWindowDelegate {
         hasShadow = true
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        let view = DraggableHostingView(rootView: WidgetView(model: model))
-        view.menu = menu
-        contentView = view
+        // A hosting view that is the content view itself resizes the window, and does so upwards.
+        // Inside a plain view it leaves the window to fit().
+        host.menu = menu
+        host.autoresizingMask = [.width, .height]
+        contentView = NSView()
+        contentView?.addSubview(host)
         delegate = self
 
         // The model publishes before it changes, hence the hop to the next turn of the run loop.
@@ -44,9 +49,11 @@ final class WidgetPanel: NSPanel, NSWindowDelegate {
 
     /// Follows the size of the content; the top left corner stays where it is.
     private func fit() {
-        guard let size = contentView?.fittingSize, size != frame.size else { return }
+        let size = host.fittingSize
+        guard size != frame.size else { return }
         placing = true
         setFrame(NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height), display: true)
+        host.frame = NSRect(origin: .zero, size: size)
         placing = false
         invalidateShadow()
     }
