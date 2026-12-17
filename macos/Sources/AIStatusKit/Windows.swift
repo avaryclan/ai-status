@@ -16,6 +16,15 @@ struct SettingsView: View {
                 .horizontalRadioGroupLayout()
                 .labelsHidden()
             }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(tr("Theme", "Тема")).fontWeight(.semibold)
+                Picker("Theme", selection: $model.theme) {
+                    ForEach(Theme.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.radioGroup)
+                .horizontalRadioGroupLayout()
+                .labelsHidden()
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Toggle(tr("Start at login", "Запускать при входе в систему"), isOn: Binding(
                     get: { model.startsAtLogin },
@@ -86,11 +95,13 @@ struct AboutView: View {
 /// A titled window made on first use and then kept.
 @MainActor
 final class DialogWindow<Content: View> {
+    private let model: Model
     private let title: () -> String
     private let content: () -> Content
     private var window: NSWindow?
 
-    init(_ title: @escaping @autoclosure () -> String, @ViewBuilder content: @escaping () -> Content) {
+    init(_ model: Model, _ title: @escaping @autoclosure () -> String, @ViewBuilder content: @escaping () -> Content) {
+        self.model = model
         self.title = title
         self.content = content
     }
@@ -103,10 +114,14 @@ final class DialogWindow<Content: View> {
             w.center()
             window = w
         }
-        updateTitle()
+        update()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
 
-    func updateTitle() { window?.title = title() }
+    /// Takes over a changed language or theme.
+    func update() {
+        window?.title = title()
+        window?.appearance = model.theme.appearance
+    }
 }

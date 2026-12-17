@@ -25,6 +25,7 @@ final class Model: ObservableObject {
         }
     }
 
+    @Published var theme: Theme { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
     @Published var detailed: Bool { didSet { defaults.set(detailed, forKey: "detailed") } }
     @Published var onTop: Bool { didSet { defaults.set(onTop, forKey: "onTop") } }
     @Published var startHidden: Bool { didSet { defaults.set(startHidden, forKey: "startHidden") } }
@@ -34,6 +35,7 @@ final class Model: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         russian = defaults.string(forKey: "language") == "ru"
+        theme = defaults.string(forKey: "theme").flatMap(Theme.init) ?? .system
         detailed = defaults.bool(forKey: "detailed")
         onTop = defaults.bool(forKey: "onTop")
         startHidden = defaults.bool(forKey: "startHidden")

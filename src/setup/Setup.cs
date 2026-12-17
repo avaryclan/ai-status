@@ -41,7 +41,7 @@ namespace AiStatus
                 }
                 catch (Exception) { return 1; }
             }
-            Lang.Load(SettingsPath);
+            SettingsFile.LoadLook(SettingsPath);
             Application app = new Application();
             if (uninstall) RunUninstallDialog();
             else app.Run(new SetupWindow());
@@ -111,10 +111,10 @@ namespace AiStatus
                 src.CopyTo(dst);
         }
 
-        /// <summary>Saves the language and applies switches turned off when installing over an existing copy.</summary>
+        /// <summary>Saves the language and the theme and applies switches turned off when installing over an existing copy.</summary>
         public static void ApplyChoices(bool autostart, bool desktopLink)
         {
-            Lang.Save(SettingsPath);
+            SettingsFile.SaveLook(SettingsPath);
             if (!autostart) Autostart.Set(ExePath, false);
             if (!desktopLink) File.Delete(DesktopLink);
         }
@@ -192,8 +192,7 @@ namespace AiStatus
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             FontFamily = new FontFamily("Segoe UI");
             FontSize = 14;
-            Background = SystemColors.WindowBrush;
-            Foreground = SystemColors.WindowTextBrush;
+            Theme.Apply(this);
             UseLayoutRounding = true;
 
             Build(!update || Setup.AutostartOn, update && Setup.HasDesktopLink, true);
@@ -240,7 +239,12 @@ namespace AiStatus
             });
             root.Children.Add(new TextBlock { Text = Lang.T("Folder: ", "Папка: ") + Setup.TargetDir, FontSize = 12, TextWrapping = TextWrapping.Wrap });
 
-            autostart.Margin = new Thickness(0, 18, 0, 0);
+            StackPanel themes = Theme.Picker(delegate { Theme.Apply(this); });
+            themes.Children.Insert(0, new TextBlock { Text = Lang.T("Theme:", "Тема:"), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center });
+            themes.Margin = new Thickness(0, 18, 0, 0);
+            root.Children.Add(themes);
+
+            autostart.Margin = new Thickness(0, 14, 0, 0);
             root.Children.Add(autostart);
             root.Children.Add(desktop);
             root.Children.Add(launch);

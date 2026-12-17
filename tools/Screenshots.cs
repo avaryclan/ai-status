@@ -38,6 +38,7 @@ namespace AiStatus
 
         static void SaveAll(App app)
         {
+            Theme.Choice = ThemeChoice.Dark;
             WidgetWindow widget = new WidgetWindow();
             widget.Show();
             widget.Update(Data(42, 73), null);
@@ -52,8 +53,9 @@ namespace AiStatus
 
             widget.Close();
 
+            Theme.Choice = ThemeChoice.Light;
             SaveMenu(app);
-            SaveDialog(new SettingsWindow(new Settings(), delegate { }, delegate { }), "windows-settings");
+            SaveDialog(new SettingsWindow(new Settings(), delegate { }, delegate { }, delegate { }), "windows-settings");
             SaveDialog(new AboutWindow(), "windows-about");
             SaveDialog(FirstSetup(), "windows-setup");
         }
@@ -119,6 +121,7 @@ namespace AiStatus
             FieldInfo loading = typeof(App).GetField("loading", Private);
             for (int i = 0; i < 40 && (bool)loading.GetValue(app); i++) Wait(500);
             typeof(App).GetMethod("ApplyLanguage", Private).Invoke(app, null);
+            typeof(App).GetMethod("ApplyTheme", Private).Invoke(app, null);
             Forms.ContextMenuStrip menu = (Forms.ContextMenuStrip)typeof(App).GetField("menu", Private).GetValue(app);
             menu.Show(new Drawing.Point(40, 40));
             Wait(400);

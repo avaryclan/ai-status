@@ -1,12 +1,9 @@
-using System;
-using System.IO;
-
 namespace AiStatus
 {
     /// <summary>The interface language: English unless the user picks Russian.</summary>
     public static class Lang
     {
-        const string Key = "lang=";
+        public const string Key = "lang";
 
         public static bool Russian;
 
@@ -16,36 +13,11 @@ namespace AiStatus
             return Russian ? ru : en;
         }
 
-        public static string SettingsLine
+        /// <summary>How the language is written in the settings file.</summary>
+        public static string Code
         {
-            get { return Key + (Russian ? "ru" : "en"); }
-        }
-
-        /// <summary>Takes the language from the program's settings file; English when there is none.</summary>
-        public static void Load(string settingsPath)
-        {
-            Russian = false;
-            try
-            {
-                if (File.Exists(settingsPath))
-                    Russian = Array.IndexOf(File.ReadAllLines(settingsPath), Key + "ru") >= 0;
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-        }
-
-        /// <summary>For the installer: sets the language and leaves the other settings as they are.</summary>
-        public static void Save(string settingsPath)
-        {
-            string[] lines = File.Exists(settingsPath) ? File.ReadAllLines(settingsPath) : new string[0];
-            int i = Array.FindIndex(lines, delegate(string line) { return line.StartsWith(Key, StringComparison.Ordinal); });
-            if (i < 0)
-            {
-                i = lines.Length;
-                Array.Resize(ref lines, i + 1);
-            }
-            lines[i] = SettingsLine;
-            File.WriteAllLines(settingsPath, lines);
+            get { return Russian ? "ru" : "en"; }
+            set { Russian = value == "ru"; }
         }
     }
 

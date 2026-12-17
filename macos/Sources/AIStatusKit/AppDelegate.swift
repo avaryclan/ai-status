@@ -11,8 +11,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     private var widget: WidgetPanel?
     private var timer: Timer?
     private var loading = false
-    private lazy var settings = DialogWindow(tr("Settings", "Настройки") + " — " + Product.name) { [model] in SettingsView(model: model) }
-    private lazy var about = DialogWindow(tr("About", "О программе")) { [model] in AboutView(model: model) }
+    private lazy var settings = DialogWindow(model, tr("Settings", "Настройки") + " — " + Product.name) { [model] in SettingsView(model: model) }
+    private lazy var about = DialogWindow(model, tr("About", "О программе")) { [model] in AboutView(model: model) }
 
     // Titles are set in menuNeedsUpdate, in the language chosen by then.
     private let refreshItem = NSMenuItem(title: "", action: #selector(refresh), keyEquivalent: "")
@@ -23,7 +23,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     private let settingsItem = NSMenuItem(title: "", action: #selector(showSettings), keyEquivalent: "")
     private let aboutItem = NSMenuItem(title: "", action: #selector(showAbout), keyEquivalent: "")
     private let quitItem = NSMenuItem(title: "", action: #selector(quit), keyEquivalent: "")
-    private var languageChange: AnyCancellable?
+    private var changes: AnyCancellable?
 
     public override init() { super.init() }
 
@@ -44,10 +44,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             self, selector: #selector(refresh), name: NSWorkspace.didWakeNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        // The value is published before it is stored, hence the hop to the next turn of the run loop.
-        languageChange = model.$russian.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
-            self?.settings.updateTitle()
-            self?.about.updateTitle()
+        // The model publishes before it changes, hence the hop to the next turn of the run loop.
+        changes = model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in
+            self?.settings.update()
+            self?.about.update()
             self?.updateStatusItem()
         }
         refresh()

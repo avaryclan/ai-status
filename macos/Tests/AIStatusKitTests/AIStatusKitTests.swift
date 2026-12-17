@@ -137,6 +137,10 @@ final class ViewTests: XCTestCase {
         XCTAssertTrue(Lang.russian)
         try snapshot(SettingsView(model: again), "settings-ru")
         again.russian = false
+        XCTAssertEqual(again.theme, .system, "the theme of the system is the default")
+        again.theme = .dark
+        XCTAssertEqual(Model(defaults: m.defaults).theme, .dark)
+        try snapshot(SettingsView(model: again), "settings-dark", dark: true)
         try snapshot(SettingsView(model: model(1, 1)), "settings")
         // Under the test runner the icon has to be given by hand; this also proves that the file is readable.
         let icon = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../AppIcon.icns").standardized
@@ -156,5 +160,20 @@ final class ViewTests: XCTestCase {
         XCTAssertGreaterThan(panel.frame.height, before.height)
         XCTAssertEqual(panel.frame.maxY, before.maxY, accuracy: 0.5)
         XCTAssertEqual(panel.frame.minX, before.minX, accuracy: 0.5)
+    }
+
+    func testPanelFollowsTheTheme() {
+        _ = NSApplication.shared
+        let m = model(1, 1)
+        let panel = WidgetPanel(model: m, menu: NSMenu())
+        XCTAssertNil(panel.appearance, "by default the system decides")
+        for (theme, name) in [(Theme.dark, NSAppearance.Name.darkAqua), (.light, .aqua)] {
+            m.theme = theme
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            XCTAssertEqual(panel.effectiveAppearance.name, name)
+        }
+        m.theme = .system
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertNil(panel.appearance)
     }
 }

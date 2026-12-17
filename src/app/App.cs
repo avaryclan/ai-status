@@ -10,7 +10,7 @@ using Forms = System.Windows.Forms;
 
 namespace AiStatus
 {
-    /// <summary>settings.ini next to the program: window position, switches and the language (see Lang).</summary>
+    /// <summary>settings.ini next to the program: window position and switches, plus the language and the theme (see SettingsFile).</summary>
     public class Settings
     {
         static readonly string FilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Product.SettingsName);
@@ -22,7 +22,7 @@ namespace AiStatus
 
         public static Settings Load()
         {
-            Lang.Load(FilePath);
+            SettingsFile.LoadLook(FilePath);
             Settings s = new Settings();
             try
             {
@@ -51,9 +51,10 @@ namespace AiStatus
             CultureInfo inv = CultureInfo.InvariantCulture;
             try
             {
+                string[] look = SettingsFile.LookLines;
                 File.WriteAllLines(FilePath, new[]
                 {
-                    Lang.SettingsLine,
+                    look[0], look[1],
                     "left=" + (Left == null ? "" : Left.Value.ToString(inv)),
                     "top=" + (Top == null ? "" : Top.Value.ToString(inv)),
                     "ontop=" + (OnTop ? "1" : "0"),
@@ -167,7 +168,7 @@ namespace AiStatus
 
         void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
         {
-            Dispatcher.BeginInvoke(new Action(widget.ApplyTheme));
+            Dispatcher.BeginInvoke(new Action(ApplyTheme));
         }
 
         void OnDisplayChanged(object sender, EventArgs e)
@@ -202,6 +203,7 @@ namespace AiStatus
                 refreshItem.Enabled = !loading;
             };
             NameMenuItems();
+            ApplyTheme();
         }
 
         void NameMenuItems()
@@ -214,6 +216,15 @@ namespace AiStatus
             settingsItem.Text = Lang.T("Settings…", "Настройки…");
             aboutItem.Text = Lang.T("About", "О программе");
             exitItem.Text = Lang.T("Quit", "Выход");
+        }
+
+        void ApplyTheme()
+        {
+            widget.ApplyTheme();
+            menu.Renderer = new MenuRenderer();
+            viewItem.DropDown.Renderer = new MenuRenderer();
+            if (settingsWindow != null) Theme.Apply(settingsWindow);
+            if (aboutWindow != null) Theme.Apply(aboutWindow);
         }
 
         void ApplyLanguage()
@@ -258,7 +269,7 @@ namespace AiStatus
                 {
                     widget.AlwaysOnTop = settings.OnTop;
                     widget.Detailed = settings.Detailed;
-                }, ApplyLanguage);
+                }, ApplyLanguage, ApplyTheme);
                 settingsWindow.Closed += delegate { settingsWindow = null; };
                 settingsWindow.Show();
             }

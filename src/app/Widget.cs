@@ -8,7 +8,6 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using Microsoft.Win32;
 
 namespace AiStatus
 {
@@ -22,14 +21,6 @@ namespace AiStatus
         public static Color ForPercent(int percent)
         {
             return percent >= 90 ? Full : percent >= 70 ? Warn : Ok;
-        }
-
-        public static bool IsLightTheme()
-        {
-            object v = Registry.GetValue(
-                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                "AppsUseLightTheme", 0);
-            return v is int && (int)v == 1;
         }
     }
 
@@ -230,7 +221,7 @@ namespace AiStatus
 
         public void ApplyTheme()
         {
-            bool light = Palette.IsLightTheme();
+            bool light = Theme.IsLight;
             Brush text = new SolidColorBrush(light ? Color.FromRgb(0x1C, 0x1E, 0x22) : Color.FromRgb(0xF3, 0xF4, 0xF6));
             Brush dim = new SolidColorBrush(light ? Color.FromRgb(0x5A, 0x5F, 0x69) : Color.FromRgb(0xA9, 0xAE, 0xB8));
             card.Background = new SolidColorBrush(light ? Color.FromArgb(0xF2, 0xFB, 0xFB, 0xFC) : Color.FromArgb(0xEB, 0x1E, 0x20, 0x25));

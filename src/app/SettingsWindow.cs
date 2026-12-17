@@ -9,21 +9,21 @@ namespace AiStatus
     public class SettingsWindow : Window
     {
         readonly Settings settings;
-        readonly Action apply, applyLanguage;
+        readonly Action apply, applyLanguage, applyTheme;
         RadioButton brief, full;
 
-        public SettingsWindow(Settings settings, Action apply, Action applyLanguage)
+        public SettingsWindow(Settings settings, Action apply, Action applyLanguage, Action applyTheme)
         {
             this.settings = settings;
             this.apply = apply;
             this.applyLanguage = applyLanguage;
+            this.applyTheme = applyTheme;
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             FontFamily = new FontFamily("Segoe UI");
             FontSize = 14;
-            Background = SystemColors.WindowBrush;
-            Foreground = SystemColors.WindowTextBrush;
+            Theme.Apply(this);
             UseLayoutRounding = true;
             Build();
         }
@@ -36,10 +36,20 @@ namespace AiStatus
             StackPanel root = new StackPanel { Margin = new Thickness(24, 20, 24, 20), MinWidth = 320 };
 
             root.Children.Add(new TextBlock { Text = "Language / Язык", FontWeight = FontWeights.SemiBold });
-            StackPanel languages = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 20) };
+            StackPanel languages = new StackPanel { Orientation = Orientation.Horizontal };
             languages.Children.Add(LanguageOption("English", false));
             languages.Children.Add(LanguageOption("Русский", true));
             root.Children.Add(languages);
+
+            root.Children.Add(Heading(Lang.T("Theme", "Тема")));
+            StackPanel themes = Theme.Picker(delegate
+            {
+                settings.Save();
+                Theme.Apply(this);
+                applyTheme();
+            });
+            themes.Margin = new Thickness(0, 8, 0, 20);
+            root.Children.Add(themes);
 
             CheckBox autostart = new CheckBox
             {

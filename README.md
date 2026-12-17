@@ -9,7 +9,7 @@ window and this week. The 5-hour percentage is always visible in the tray or the
 
 - Two rings with percentages and reset times; the colour changes at 70% and 90%.
 - A brief view and a detailed one with the account, plan and balance.
-- English and Russian interface.
+- English and Russian interface, light and dark themes.
 - Starts with the system, hidden if you like; can stay on top of all windows.
 - Spends no tokens and does not read passwords or keys.
 

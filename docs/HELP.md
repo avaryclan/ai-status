@@ -26,7 +26,7 @@ To check, run `claude auth status`. The answer should contain `"loggedIn": true`
 
 1. Download `AIStatusSetup.exe` from the release page and run it. Administrator rights are not needed.
 2. If SmartScreen appears, click **More info** → **Run anyway**: the file is not signed.
-3. Choose the language and the options, then click **Install**.
+3. Choose the language, the theme and the options, then click **Install**.
 
 <img src="images/en/windows-setup.png" width="440" alt="Installer window">
 
@@ -46,7 +46,7 @@ You can also do without the installer: `AIStatus.exe` runs from any folder and k
 |---|---|
 | <img src="images/en/windows-widget-brief.png" width="286" alt="Brief view"> | <img src="images/en/windows-widget-detailed.png" width="286" alt="Detailed view"> |
 
-The pictures show the dark theme on Windows. The widget follows the light or dark theme of the system. On the Mac it looks
+The pictures show the dark theme on Windows. By default the widget follows the theme of the system; you can also choose light or dark in the settings. On the Mac it looks
 the same:
 
 <img src="images/en/macos-widget.png" width="284" alt="The widget on macOS in the light theme">
@@ -104,6 +104,7 @@ They take effect at once, there is nothing to save.
 | Setting | Default | What it does |
 |---|---|---|
 | Language / Язык | English | Interface language: English or Russian |
+| Theme | As in Windows / As in macOS | Light, dark, or the same as the system. On the Mac the menu always follows the system |
 | Start with Windows (**Start at login** on the Mac) | chosen during installation on Windows, off on the Mac | Starts the program automatically |
 | At startup open | The widget and the icon | The other choice is only the icon, with the widget hidden |
 | Keep the widget on top of all windows | off | Otherwise the widget lies on the desktop, under other windows |

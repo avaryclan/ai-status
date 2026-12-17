@@ -29,9 +29,11 @@ final class WidgetPanel: NSPanel, NSWindowDelegate {
 
         // The model publishes before it changes, hence the hop to the next turn of the run loop.
         model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in
+            self?.appearance = self?.model.theme.appearance
             self?.applyLevel()
             self?.fit()
         }.store(in: &changes)
+        appearance = model.theme.appearance
         applyLevel()
         fit()
         place()

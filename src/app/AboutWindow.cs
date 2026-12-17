@@ -19,8 +19,7 @@ namespace AiStatus
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             FontFamily = new FontFamily("Segoe UI");
             FontSize = 14;
-            Background = SystemColors.WindowBrush;
-            Foreground = SystemColors.WindowTextBrush;
+            Theme.Apply(this);
             UseLayoutRounding = true;
 
             Image logo = new Image
