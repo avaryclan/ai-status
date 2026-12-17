@@ -11,13 +11,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     private var widget: WidgetPanel?
     private var timer: Timer?
     private var loading = false
-    private lazy var settings = DialogWindow("Настройки — \(Product.name)") { [model] in SettingsView(model: model) }
-    private lazy var about = DialogWindow("О программе") { AboutView() }
+    private lazy var settings = DialogWindow(tr("Settings", "Настройки") + " — " + Product.name) { [model] in SettingsView(model: model) }
+    private lazy var about = DialogWindow(tr("About", "О программе")) { [model] in AboutView(model: model) }
 
-    private let refreshItem = NSMenuItem(title: "Обновить сейчас", action: #selector(refresh), keyEquivalent: "")
-    private let showItem = NSMenuItem(title: "Показывать виджет", action: #selector(toggleWidget), keyEquivalent: "")
-    private let briefItem = NSMenuItem(title: "Кратко", action: #selector(showBrief), keyEquivalent: "")
-    private let detailedItem = NSMenuItem(title: "Подробно", action: #selector(showDetailed), keyEquivalent: "")
+    // Titles are set in menuNeedsUpdate, in the language chosen by then.
+    private let refreshItem = NSMenuItem(title: "", action: #selector(refresh), keyEquivalent: "")
+    private let showItem = NSMenuItem(title: "", action: #selector(toggleWidget), keyEquivalent: "")
+    private let viewItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let briefItem = NSMenuItem(title: "", action: #selector(showBrief), keyEquivalent: "")
+    private let detailedItem = NSMenuItem(title: "", action: #selector(showDetailed), keyEquivalent: "")
+    private let settingsItem = NSMenuItem(title: "", action: #selector(showSettings), keyEquivalent: "")
+    private let aboutItem = NSMenuItem(title: "", action: #selector(showAbout), keyEquivalent: "")
+    private let quitItem = NSMenuItem(title: "", action: #selector(quit), keyEquivalent: "")
+    private var languageChange: AnyCancellable?
 
     public override init() { super.init() }
 
@@ -38,6 +44,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             self, selector: #selector(refresh), name: NSWorkspace.didWakeNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        // The value is published before it is stored, hence the hop to the next turn of the run loop.
+        languageChange = model.$russian.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
+            self?.settings.updateTitle()
+            self?.about.updateTitle()
+            self?.updateStatusItem()
+        }
         refresh()
     }
 
@@ -50,23 +62,24 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     // MARK: Menu
 
     private func buildMenu() {
-        let view = NSMenuItem(title: "Вид", action: nil, keyEquivalent: "")
-        view.submenu = NSMenu()
-        view.submenu?.autoenablesItems = false
-        view.submenu?.items = [briefItem, detailedItem]
+        viewItem.submenu = NSMenu()
+        viewItem.submenu?.autoenablesItems = false
+        viewItem.submenu?.items = [briefItem, detailedItem]
         menu.autoenablesItems = false
         menu.delegate = self
-        menu.items = [
-            refreshItem, showItem, view,
-            NSMenuItem(title: "Настройки…", action: #selector(showSettings), keyEquivalent: ""),
-            NSMenuItem(title: "О программе", action: #selector(showAbout), keyEquivalent: ""),
-            .separator(),
-            NSMenuItem(title: "Выход", action: #selector(quit), keyEquivalent: ""),
-        ]
+        menu.items = [refreshItem, showItem, viewItem, settingsItem, aboutItem, .separator(), quitItem]
         for i in menu.items + [briefItem, detailedItem] where i.action != nil { i.target = self }
     }
 
     public func menuNeedsUpdate(_ menu: NSMenu) {
+        refreshItem.title = tr("Refresh now", "Обновить сейчас")
+        showItem.title = tr("Show the widget", "Показывать виджет")
+        viewItem.title = tr("View", "Вид")
+        briefItem.title = tr("Brief", "Кратко")
+        detailedItem.title = tr("Detailed", "Подробно")
+        settingsItem.title = tr("Settings…", "Настройки…")
+        aboutItem.title = tr("About", "О программе")
+        quitItem.title = tr("Quit", "Выход")
         refreshItem.isEnabled = !loading
         showItem.state = widget?.isVisible == true ? .on : .off
         briefItem.state = model.detailed ? .off : .on
@@ -114,7 +127,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             model.data = data
             model.error = nil
         case .failure(let error):
-            model.error = (error as? UsageError)?.message ?? "Не удалось запустить Claude Code"
+            model.error = (error as? UsageError)?.reason ?? Phrase("Could not start Claude Code", "Не удалось запустить Claude Code")
         }
         updateStatusItem()
         let timer = Timer(timeInterval: nextDelay(), target: self, selector: #selector(refresh), userInfo: nil, repeats: false)
@@ -140,7 +153,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         button.title = percent.map { " \($0)%" } ?? " –"
         if let data = model.data {
             let reset = data.session.resetText(now: Date())
-            button.toolTip = "Claude: 5 часов \(data.session.percent)%, неделя \(data.week.percent)%" + (reset.isEmpty ? "" : "\n\(reset)")
+            button.toolTip = tr("Claude: 5 hours \(data.session.percent)%, week \(data.week.percent)%",
+                                "Claude: 5 часов \(data.session.percent)%, неделя \(data.week.percent)%") + (reset.isEmpty ? "" : "\n\(reset)")
         } else {
             button.toolTip = model.statusLine
         }

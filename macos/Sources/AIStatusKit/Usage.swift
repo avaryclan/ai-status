@@ -8,16 +8,18 @@ public struct Limit: Equatable {
     public func resetText(now: Date, calendar: Calendar = .current) -> String {
         guard let date = resetsAt else { return "" }
         let format = DateFormatter()
-        format.locale = Locale(identifier: "ru_RU")
+        format.locale = Locale(identifier: "en_US_POSIX")
         format.timeZone = calendar.timeZone
         format.dateFormat = "HH:mm"
         let time = format.string(from: date)
-        if calendar.isDate(date, inSameDayAs: now) { return "сброс в \(time)" }
+        if calendar.isDate(date, inSameDayAs: now) { return tr("resets at \(time)", "сброс в \(time)") }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
-            return "сброс завтра, \(time)"
+            return tr("resets tomorrow, \(time)", "сброс завтра, \(time)")
         }
+        format.locale = Locale(identifier: tr("en_US", "ru_RU"))
         format.dateFormat = "EE"
-        return "сброс \(format.string(from: date).lowercased()), \(time)"
+        let day = format.string(from: date)
+        return tr("resets \(day), \(time)", "сброс \(day.lowercased()), \(time)")
     }
 }
 
@@ -29,10 +31,10 @@ public struct ExtraUsage: Equatable {
     public var currency = "USD"
 
     public var balanceText: String {
-        guard enabled else { return "доплата отключена" }
-        if let limit { return "\(money(max(0, limit - (used ?? 0)))) из \(money(limit))" }
-        if let used { return "расход \(money(used))" }
-        return "без лимита"
+        guard enabled else { return tr("extra usage is off", "доплата отключена") }
+        if let limit { return money(max(0, limit - (used ?? 0))) + tr(" of ", " из ") + money(limit) }
+        if let used { return tr("spent ", "расход ") + money(used) }
+        return tr("no limit", "без лимита")
     }
 
     private func money(_ minor: Double) -> String {
@@ -52,7 +54,9 @@ public struct UsageData: Equatable {
 }
 
 public struct UsageError: Error, Equatable {
-    public let message: String
+    let reason: Phrase
+
+    init(_ en: String, _ ru: String) { reason = Phrase(en, ru) }
 }
 
 /// Reads the limits through the official CLI: `claude -p /usage`. It is a local command (no model
@@ -66,13 +70,15 @@ public enum UsageReader {
     /// Blocks for a few seconds; call it off the main thread.
     public static func read() throws -> UsageData {
         guard let cli = findCLI() else {
-            throw UsageError(message: "Не найден Claude Code CLI (команда claude)")
+            throw UsageError("Claude Code CLI (the claude command) not found", "Не найден Claude Code CLI (команда claude)")
         }
         let usage = parseUsage(try run(cli, usageArguments), now: Date())
         let account = object(try run(cli, ["auth", "status"]))
         guard var data = usage else {
-            let signedOut = account?["loggedIn"] as? Bool == false
-            throw UsageError(message: signedOut ? "Нужен вход: запустите claude" : "Лимиты недоступны")
+            if account?["loggedIn"] as? Bool == false {
+                throw UsageError("Sign in first: run claude", "Нужен вход: запустите claude")
+            }
+            throw UsageError("The limits are not available", "Лимиты недоступны")
         }
         data.email = account?["email"] as? String
         data.plan = (account?["subscriptionType"] as? String).flatMap(planName)
@@ -159,7 +165,7 @@ public enum UsageReader {
         process.environment = env
 
         do { try process.run() } catch {
-            throw UsageError(message: "Не удалось запустить Claude Code")
+            throw UsageError("Could not start Claude Code", "Не удалось запустить Claude Code")
         }
         let killer = DispatchWorkItem { process.terminate() }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
@@ -167,7 +173,7 @@ public enum UsageReader {
         process.waitUntilExit()
         killer.cancel()
         if process.terminationReason == .uncaughtSignal {
-            throw UsageError(message: "Claude Code не отвечает")
+            throw UsageError("Claude Code does not respond", "Claude Code не отвечает")
         }
         return String(decoding: data, as: UTF8.self)
     }

@@ -104,6 +104,9 @@ namespace AiStatus
         readonly TextBlock weekReset = new TextBlock();
         readonly TextBlock status = new TextBlock();
         readonly Border account = new Border();
+        readonly TextBlock emailLabel = new TextBlock();
+        readonly TextBlock planLabel = new TextBlock();
+        readonly TextBlock balanceLabel = new TextBlock();
         readonly TextBlock email = new TextBlock();
         readonly TextBlock plan = new TextBlock();
         readonly TextBlock balance = new TextBlock();
@@ -132,8 +135,8 @@ namespace AiStatus
             UseLayoutRounding = true;
 
             StackPanel rings = new StackPanel { Orientation = Orientation.Horizontal };
-            rings.Children.Add(Column(session, sessionTitle, "5 часов", sessionReset));
-            rings.Children.Add(Column(week, weekTitle, "Неделя", weekReset));
+            rings.Children.Add(Column(session, sessionTitle, sessionReset));
+            rings.Children.Add(Column(week, weekTitle, weekReset));
 
             status.FontSize = 11;
             status.TextAlignment = TextAlignment.Center;
@@ -168,9 +171,9 @@ namespace AiStatus
             Grid grid = new Grid { Margin = new Thickness(0, 8, 0, 0) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
-            AddRow(grid, "Учётная запись", email);
-            AddRow(grid, "Подписка", plan);
-            AddRow(grid, "Баланс", balance);
+            AddRow(grid, emailLabel, email);
+            AddRow(grid, planLabel, plan);
+            AddRow(grid, balanceLabel, balance);
             account.BorderThickness = new Thickness(0, 1, 0, 0);
             account.Margin = new Thickness(10, 10, 10, 0);
             account.Width = 248;
@@ -179,11 +182,13 @@ namespace AiStatus
             return account;
         }
 
-        static void AddRow(Grid grid, string name, TextBlock value)
+        static void AddRow(Grid grid, TextBlock label, TextBlock value)
         {
             int row = grid.RowDefinitions.Count;
             grid.RowDefinitions.Add(new RowDefinition());
-            TextBlock label = new TextBlock { Text = name, FontSize = 12, Opacity = 0.7, Margin = new Thickness(0, 1, 12, 1) };
+            label.FontSize = 12;
+            label.Opacity = 0.7;
+            label.Margin = new Thickness(0, 1, 12, 1);
             value.FontSize = 12;
             value.Margin = new Thickness(0, 1, 0, 1);
             value.TextAlignment = TextAlignment.Right;
@@ -206,10 +211,9 @@ namespace AiStatus
             account.Visibility = detailed && hasAccount ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        static StackPanel Column(Donut ring, TextBlock title, string text, TextBlock reset)
+        static StackPanel Column(Donut ring, TextBlock title, TextBlock reset)
         {
             ring.Width = ring.Height = 92;
-            title.Text = text;
             title.FontSize = 13;
             title.FontWeight = FontWeights.SemiBold;
             title.TextAlignment = TextAlignment.Center;
@@ -244,8 +248,14 @@ namespace AiStatus
             sessionReset.Foreground = weekReset.Foreground = status.Foreground = dim;
         }
 
-        public void Update(UsageData data, string error)
+        /// <summary>Shows the data in the current language; call it again after a change of either.</summary>
+        public void Update(UsageData data, Phrase error)
         {
+            sessionTitle.Text = Lang.T("5 hours", "5 часов");
+            weekTitle.Text = Lang.T("Week", "Неделя");
+            emailLabel.Text = Lang.T("Account", "Учётная запись");
+            planLabel.Text = Lang.T("Plan", "Подписка");
+            balanceLabel.Text = Lang.T("Balance", "Баланс");
             bool stale = error != null;
             DateTime now = DateTime.Now;
             session.Set(data == null ? (int?)null : data.Session.Percent, stale);
@@ -258,13 +268,14 @@ namespace AiStatus
                 email.Text = data.Email ?? "–";
                 email.ToolTip = data.Email;
                 plan.Text = data.Plan == null ? "–" : "Claude " + data.Plan;
-                balance.Text = data.Extra == null ? "нет данных" : data.Extra.BalanceText();
-                balance.ToolTip = "Дополнительная оплата сверх подписки: остаток из месячного лимита";
+                balance.Text = data.Extra == null ? Lang.T("no data", "нет данных") : data.Extra.BalanceText();
+                balance.ToolTip = Lang.T("Extra usage beyond the plan: what is left of the monthly limit",
+                    "Дополнительная оплата сверх подписки: остаток из месячного лимита");
             }
             ApplyAccountVisibility();
-            string line = error;
-            if (error != null && data != null) line += " · данные от " + data.FetchedAt.ToString("HH:mm");
-            if (error == null && data == null) line = "Загрузка…";
+            string line = error == null ? null : error.ToString();
+            if (error != null && data != null) line += Lang.T(" · data from ", " · данные от ") + data.FetchedAt.ToString("HH:mm");
+            if (error == null && data == null) line = Lang.T("Loading…", "Загрузка…");
             status.Text = line ?? "";
             status.Visibility = line == null ? Visibility.Collapsed : Visibility.Visible;
         }

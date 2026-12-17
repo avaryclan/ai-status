@@ -1,138 +1,136 @@
-# Справка AI Status
+# AI Status help
 
-- [Что нужно для работы](#что-нужно-для-работы)
-- [Установка](#установка)
-- [Виджет](#виджет)
-- [Значок в трее и строке меню](#значок-в-трее-и-строке-меню)
-- [Меню](#меню)
-- [Настройки](#настройки)
-- [Если что-то не так](#если-что-то-не-так)
-- [Откуда берутся данные](#откуда-берутся-данные)
-- [Удаление](#удаление)
+**English** · [Русский](HELP.ru.md)
 
-## Что нужно для работы
+- [What you need](#what-you-need)
+- [Installation](#installation)
+- [The widget](#the-widget)
+- [The tray and menu bar icon](#the-tray-and-menu-bar-icon)
+- [The menu](#the-menu)
+- [Settings](#settings)
+- [Troubleshooting](#troubleshooting)
+- [Where the data comes from](#where-the-data-comes-from)
+- [Uninstalling](#uninstalling)
 
-- Windows 10 или 11 (64-разрядная) либо macOS 13 и новее (Apple silicon или Intel).
-- **Консольная версия Claude Code**, то есть команда `claude` в терминале. Одного приложения Claude недостаточно.
-- Выполненный вход: запустите `claude` в терминале и войдите в учётную запись с подпиской.
+## What you need
 
-Проверить можно командой `claude auth status`: в ответе должно быть `"loggedIn": true`.
+- Windows 10 or 11 (64-bit), or macOS 13 or later (Apple silicon or Intel).
+- The **Claude Code CLI**, that is, the `claude` command in the terminal. The Claude app alone is not enough.
+- To be signed in: run `claude` in the terminal and sign in to an account with a subscription.
 
-## Установка
+To check, run `claude auth status`. The answer should contain `"loggedIn": true`.
+
+## Installation
 
 ### Windows
 
-1. Скачайте `AIStatusSetup.exe` со страницы релиза и запустите. Права администратора не нужны.
-2. Если появится окно SmartScreen, нажмите «Подробнее» → «Выполнить в любом случае»: файл не подписан.
-3. Отметьте нужное и нажмите «Установить».
+1. Download `AIStatusSetup.exe` from the release page and run it. Administrator rights are not needed.
+2. If SmartScreen appears, click **More info** → **Run anyway**: the file is not signed.
+3. Choose the language and the options, then click **Install**.
 
-<img src="images/windows-setup.png" width="440" alt="Окно установщика">
+<img src="images/en/windows-setup.png" width="440" alt="Installer window">
 
-Программа ставится в `%LOCALAPPDATA%\Programs\AIStatus`. Новая версия ставится поверх старой, настройки сохраняются.
+The program goes to `%LOCALAPPDATA%\Programs\AIStatus`. A new version installs over the old one and keeps your settings.
 
-Можно обойтись без установки: `AIStatus.exe` работает из любой папки, настройки хранит рядом с собой.
+You can also do without the installer: `AIStatus.exe` runs from any folder and keeps its settings next to itself.
 
 ### macOS
 
-1. Скачайте `AIStatus.dmg`, откройте его и перетащите AI Status в «Программы».
-2. Запустите AI Status. Приложение не подписано сертификатом Apple, поэтому macOS его заблокирует.
-3. Откройте «Системные настройки» → «Конфиденциальность и безопасность», прокрутите вниз и нажмите
-   «Всё равно открыть». Это нужно сделать один раз.
+1. Download `AIStatus.dmg`, open it and drag AI Status to Applications.
+2. Run AI Status. The app is not signed with an Apple certificate, so macOS blocks it.
+3. Open **System Settings** → **Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
 
-## Виджет
+## The widget
 
-| Кратко | Подробно |
+| Brief | Detailed |
 |---|---|
-| <img src="images/windows-widget-brief.png" width="286" alt="Краткий вид"> | <img src="images/windows-widget-detailed.png" width="286" alt="Подробный вид"> |
+| <img src="images/en/windows-widget-brief.png" width="286" alt="Brief view"> | <img src="images/en/windows-widget-detailed.png" width="286" alt="Detailed view"> |
 
-На снимках Windows с тёмной темой. Виджет сам подстраивается под светлую или тёмную тему системы, на Mac он выглядит так же:
+The pictures show the dark theme. The widget follows the light or dark theme of the system, and looks the same on the Mac.
 
-<img src="images/macos-widget.png" width="284" alt="Виджет на macOS в светлой теме">
+- **5 hours.** How much of the current 5-hour window is used. Claude has no daily limit, only this rolling window.
+- **Week.** How much of the weekly limit for all models is used.
+- The reset time is under each ring. If there is none, the window has not started yet.
+- **Colour:** green up to 69%, yellow from 70%, red from 90%. Grey means the data is out of date.
 
-- **5 часов.** Сколько израсходовано в текущем 5-часовом окне. Дневного лимита у Claude нет, есть это скользящее окно.
-- **Неделя.** Сколько израсходовано из недельного лимита на все модели.
-- Под каждым бубликом указано время сброса. Если его нет, окно ещё не началось.
-- **Цвет:** зелёный до 69 %, жёлтый от 70 %, красный от 90 %. Серый означает, что данные устарели.
+The detailed view adds:
 
-В подробном виде добавляются:
+- **Account**: the address you are signed in with.
+- **Plan**: your Claude plan.
+- **Balance**: what is left of the monthly limit for extra usage beyond the plan. "Extra usage is off" means it is not
+  turned on. Claude Code does not report the balance of prepaid credits, so it is not shown.
 
-- **Учётная запись**: адрес, под которым выполнен вход.
-- **Подписка**: тариф Claude.
-- **Баланс**: остаток месячного лимита дополнительной оплаты сверх подписки. «Доплата отключена» значит, что она
-  не включена. Остаток предоплаченных кредитов Claude Code не сообщает, поэтому его здесь нет.
+Drag the widget by any point; it remembers its place. Normally it lies on the desktop, under other windows.
 
-Виджет перетаскивается мышью за любое место и запоминает положение. Обычно он лежит на рабочем столе под окнами.
+## The tray and menu bar icon
 
-## Значок в трее и строке меню
+**Windows.** The icon shows the percentage of the 5-hour window, in the same colours as the rings. If you do not see it,
+click the **^** arrow near the clock and drag the icon to the taskbar.
 
-**Windows.** Значок показывает процент 5-часового окна, цвета те же, что у бубликов. Если значка не видно,
-нажмите стрелку «^» у часов и перетащите его на панель задач.
+<img src="images/windows-tray.png" width="276" alt="Variants of the tray icon">
 
-<img src="images/windows-tray.png" width="276" alt="Варианты значка в трее">
+**macOS.** The menu bar shows a small ring and the percentage.
 
-**macOS.** В строке меню видны маленький бублик и процент.
+<img src="images/macos-menubar.png" width="384" alt="Ring and percentage in the macOS menu bar">
 
-<img src="images/macos-menubar.png" width="384" alt="Бублик и процент в строке меню macOS">
+A left click shows or hides the widget, a right click opens the menu. Hover over the icon to see both limits.
 
-Левый щелчок показывает и прячет виджет, правый открывает меню. При наведении видны оба лимита.
+## The menu
 
-## Меню
+Opens with a right click on the icon or on the widget.
 
-Открывается правым щелчком по значку или по виджету.
+<img src="images/en/windows-menu.png" alt="Menu">
 
-<img src="images/windows-menu.png" alt="Меню">
-
-| Пункт | Что делает |
+| Item | What it does |
 |---|---|
-| Обновить сейчас | Запрашивает данные, не дожидаясь очередного обновления |
-| Показывать виджет | Показывает или прячет виджет |
-| Вид | Переключает «Кратко» и «Подробно» |
-| Настройки… | Открывает окно настроек |
-| О программе | Версия, автор, лицензия |
-| Выход | Закрывает программу |
+| Refresh now | Gets the data without waiting for the next update |
+| Show the widget | Shows or hides the widget |
+| View | Switches between Brief and Detailed |
+| Settings… | Opens the settings |
+| About | Version, author, license |
+| Quit | Closes the program |
 
-## Настройки
+## Settings
 
-Действуют сразу, отдельно сохранять не нужно.
+They take effect at once, there is nothing to save.
 
-| Windows | macOS |
-|---|---|
-| <img src="images/windows-settings.png" width="370" alt="Настройки в Windows"> | <img src="images/macos-settings.png" width="400" alt="Настройки в macOS"> |
+<img src="images/en/windows-settings.png" width="370" alt="Settings window">
 
-| Параметр | По умолчанию | Что делает |
+| Setting | Default | What it does |
 |---|---|---|
-| Запускать вместе с Windows (на Mac «при входе в систему») | в Windows выбирается при установке, на Mac выключено | Автозапуск |
-| При запуске открывать | Виджет и значок | Второй вариант: только значок, виджет свёрнут |
-| Держать виджет поверх всех окон | выключено | Иначе виджет лежит на рабочем столе под окнами |
-| Вид виджета | Кратко | «Подробно» добавляет учётную запись, подписку и баланс |
+| Language / Язык | English | Interface language: English or Russian |
+| Start with Windows (**Start at login** on the Mac) | chosen during installation on Windows, off on the Mac | Starts the program automatically |
+| At startup open | The widget and the icon | The other choice is only the icon, with the widget hidden |
+| Keep the widget on top of all windows | off | Otherwise the widget lies on the desktop, under other windows |
+| Widget view | Brief | Detailed adds the account, plan and balance |
 
-## Если что-то не так
+## Troubleshooting
 
-Когда данные получить не удалось, бублики сереют, а внизу появляется причина и время последних данных.
+When the data cannot be read, the rings turn grey, and the reason and the time of the last data appear below.
 
-<img src="images/windows-widget-stale.png" width="286" alt="Виджет с устаревшими данными">
+<img src="images/en/windows-widget-stale.png" width="286" alt="Widget with outdated data">
 
-| Сообщение | Что делать |
+| Message | What to do |
 |---|---|
-| Не найден Claude Code CLI (команда claude) | Установите консольную версию Claude Code |
-| Нужен вход: запустите claude | Запустите `claude` в терминале и войдите |
-| Лимиты недоступны | Проверьте интернет. Лимиты есть только у подписок, с ключом API их нет |
-| Claude Code не отвечает | Программа повторит запрос сама через 3 минуты |
-| Не удалось запустить Claude Code | Проверьте, что `claude` запускается в терминале |
+| Claude Code CLI (the claude command) not found | Install the Claude Code CLI |
+| Sign in first: run claude | Run `claude` in the terminal and sign in |
+| The limits are not available | Check the internet connection. Only subscriptions have limits, API keys do not |
+| Claude Code does not respond | Nothing: the program tries again in 3 minutes |
+| Could not start Claude Code | Check that `claude` runs in the terminal |
 
-## Откуда берутся данные
+## Where the data comes from
 
-Раз в 3 минуты (и сразу после сброса 5-часового окна) программа запускает две команды установленного Claude Code:
+Every 3 minutes, and right after the 5-hour window resets, the program runs two commands of the installed Claude Code:
 
 ```
 claude -p /usage
 claude auth status
 ```
 
-Обе не обращаются к модели и не тратят токены. Программа сама никуда не подключается, не читает пароли и ключи
-и ничего не отправляет.
+Neither calls a model or spends tokens. The program itself does not connect to anything, does not read passwords or keys
+and does not send anything.
 
-## Удаление
+## Uninstalling
 
-- **Windows:** «Параметры» → «Приложения» → «AI Status» → «Удалить».
-- **macOS:** выключите автозапуск в настройках, закройте программу через меню и перетащите её из «Программ» в корзину.
+- **Windows:** Settings → Apps → AI Status → Uninstall.
+- **macOS:** turn off **Start at login** in the settings, quit the program from its menu and move it from Applications to the Trash.

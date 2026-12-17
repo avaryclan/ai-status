@@ -13,6 +13,17 @@ final class UsageTests: XCTestCase {
     {"kind":"session","percent":9.7,"resets_at":null},{"kind":"weekly_all","percent":100,"resets_at":"2026-12-19T15:59:59.912345+00:00"}
     """
 
+    override func setUp() { Lang.russian = false }
+    override func tearDown() { Lang.russian = false }
+
+    /// Each pair is the English and the Russian wording.
+    private func check(_ text: @autoclosure () -> String?, _ en: String, _ ru: String, line: UInt = #line) {
+        Lang.russian = false
+        XCTAssertEqual(text(), en, line: line)
+        Lang.russian = true
+        XCTAssertEqual(text(), ru, line: line)
+    }
+
     private func parse(_ limits: String, extra: String = "null") -> UsageData? {
         UsageReader.parseUsage("""
         {"type":"system"}
@@ -26,7 +37,7 @@ final class UsageTests: XCTestCase {
         XCTAssertEqual(data.session, Limit(percent: 9, resetsAt: nil))
         XCTAssertEqual(data.session.resetText(now: now), "")
         XCTAssertEqual(data.week.percent, 100)
-        XCTAssertEqual(data.week.resetText(now: now, calendar: minsk), "сброс сб, 19:00")
+        check(data.week.resetText(now: now, calendar: minsk), "resets Sat, 19:00", "сброс сб, 19:00")
         XCTAssertNil(data.extra)
     }
 
@@ -34,15 +45,15 @@ final class UsageTests: XCTestCase {
         func text(_ iso: String) -> String {
             Limit(percent: 1, resetsAt: UsageReader.parseDate(iso)).resetText(now: now, calendar: minsk)
         }
-        XCTAssertEqual(text("2026-12-17T10:00:00+00:00"), "сброс в 13:00")
-        XCTAssertEqual(text("2026-12-17T22:00:00Z"), "сброс завтра, 01:00")
+        check(text("2026-12-17T10:00:00+00:00"), "resets at 13:00", "сброс в 13:00")
+        check(text("2026-12-17T22:00:00Z"), "resets tomorrow, 01:00", "сброс завтра, 01:00")
     }
 
     func testBalance() {
         func balance(_ extra: String) -> String? { parse(both, extra: extra)?.extra?.balanceText }
-        XCTAssertEqual(balance(#"{"is_enabled":false,"monthly_limit":null,"used_credits":null,"currency":null}"#), "доплата отключена")
-        XCTAssertEqual(balance(#"{"is_enabled":true,"monthly_limit":5000,"used_credits":1250.0,"currency":"usd"}"#), "$37.50 из $50.00")
-        XCTAssertEqual(balance(#"{"is_enabled":true,"monthly_limit":null,"used_credits":1250,"currency":"EUR"}"#), "расход 12.50 EUR")
+        check(balance(#"{"is_enabled":false,"monthly_limit":null,"used_credits":null,"currency":null}"#), "extra usage is off", "доплата отключена")
+        check(balance(#"{"is_enabled":true,"monthly_limit":5000,"used_credits":1250.0,"currency":"usd"}"#), "$37.50 of $50.00", "$37.50 из $50.00")
+        check(balance(#"{"is_enabled":true,"monthly_limit":null,"used_credits":1250,"currency":"EUR"}"#), "spent 12.50 EUR", "расход 12.50 EUR")
     }
 
     func testUnusableOutput() {
@@ -104,8 +115,11 @@ final class ViewTests: XCTestCase {
         XCTAssertGreaterThan(detailed.height, brief.height)
         XCTAssertEqual(detailed.width, brief.width)
         try snapshot(WidgetView(model: model(9, 30)), "widget-light")
-        m.error = "Claude Code не отвечает"
+        m.error = Phrase("Claude Code does not respond", "Claude Code не отвечает")
         try snapshot(WidgetView(model: m), "widget-stale", dark: true)
+        m.russian = true
+        XCTAssertEqual(try snapshot(WidgetView(model: m), "widget-stale-ru", dark: true).width, brief.width)
+        m.russian = false
     }
 
     func testSettingsAreRemembered() throws {
@@ -116,12 +130,19 @@ final class ViewTests: XCTestCase {
         XCTAssertTrue(again.detailed)
         XCTAssertTrue(again.startHidden)
         XCTAssertFalse(again.onTop)
+        XCTAssertFalse(again.russian, "English is the default")
+        XCTAssertFalse(Lang.russian)
+        again.russian = true
+        XCTAssertTrue(Model(defaults: m.defaults).russian)
+        XCTAssertTrue(Lang.russian)
+        try snapshot(SettingsView(model: again), "settings-ru")
+        again.russian = false
         try snapshot(SettingsView(model: model(1, 1)), "settings")
         // Under the test runner the icon has to be given by hand; this also proves that the file is readable.
         let icon = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../AppIcon.icns").standardized
         _ = NSApplication.shared
         NSApp.applicationIconImage = try XCTUnwrap(NSImage(contentsOf: icon))
-        try snapshot(AboutView(), "about")
+        try snapshot(AboutView(model: m), "about")
     }
 
     func testPanelKeepsItsCornerWhenTheViewChanges() {

@@ -42,8 +42,8 @@ struct WidgetView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                column(model.data?.session, "5 часов")
-                column(model.data?.week, "Неделя")
+                column(model.data?.session, tr("5 hours", "5 часов"))
+                column(model.data?.week, tr("Week", "Неделя"))
             }
             if model.detailed, let data = model.data { account(data) }
             if let line = model.statusLine {
@@ -82,9 +82,9 @@ struct WidgetView: View {
     private func account(_ data: UsageData) -> some View {
         VStack(spacing: 3) {
             Divider().padding(.bottom, 5)
-            row("Учётная запись", data.email ?? "–")
-            row("Подписка", data.plan.map { "Claude \($0)" } ?? "–")
-            row("Баланс", data.extra?.balanceText ?? "нет данных")
+            row(tr("Account", "Учётная запись"), data.email ?? "–")
+            row(tr("Plan", "Подписка"), data.plan.map { "Claude \($0)" } ?? "–")
+            row(tr("Balance", "Баланс"), data.extra?.balanceText ?? tr("no data", "нет данных"))
         }
         .frame(width: 248)
         .padding(.top, 10)

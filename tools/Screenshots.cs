@@ -1,4 +1,4 @@
-// Draws the Windows pictures for docs\images with made-up account data. Run tools\screenshots.cmd.
+// Draws the Windows pictures for docs\images\en and docs\images\ru with made-up account data. Run tools\screenshots.cmd.
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,12 +20,24 @@ namespace AiStatus
         [STAThread]
         static void Main(string[] args)
         {
-            folder = args[0];
-            Directory.CreateDirectory(folder);
             Forms.Application.EnableVisualStyles();
             App app = new App();
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
+            foreach (bool russian in new[] { false, true })
+            {
+                Lang.Russian = russian;
+                folder = Path.Combine(args[0], Lang.T("en", "ru"));
+                Directory.CreateDirectory(folder);
+                SaveAll(app);
+            }
+            ((Forms.NotifyIcon)typeof(App).GetField("tray", Private).GetValue(app)).Dispose();
+            folder = args[0];
+            SaveTrayIcons();
+        }
+
+        static void SaveAll(App app)
+        {
             WidgetWindow widget = new WidgetWindow();
             widget.Show();
             widget.Update(Data(42, 73), null);
@@ -34,15 +46,16 @@ namespace AiStatus
             widget.Detailed = true;
             Wait(200);
             Save(widget, "windows-widget-detailed");
-            widget.Update(Data(42, 73), "Claude Code не отвечает");
+            widget.Update(Data(42, 73), new Phrase("Claude Code does not respond", "Claude Code не отвечает"));
             Wait(900);
             Save(widget, "windows-widget-stale");
 
+            widget.Close();
+
             SaveMenu(app);
-            SaveDialog(new SettingsWindow(new Settings(), delegate { }), "windows-settings");
+            SaveDialog(new SettingsWindow(new Settings(), delegate { }, delegate { }), "windows-settings");
             SaveDialog(new AboutWindow(), "windows-about");
             SaveDialog(FirstSetup(), "windows-setup");
-            SaveTrayIcons();
         }
 
         /// <summary>The installer as a new user sees it, without this computer's user name.</summary>
@@ -52,9 +65,11 @@ namespace AiStatus
             foreach (object o in ((Panel)window.Content).Children)
             {
                 TextBlock text = o as TextBlock;
-                if (text != null && text.Text.StartsWith("Папка:")) text.Text = @"Папка: C:\Users\…\AppData\Local\Programs\AIStatus";
+                if (text != null && text.Text.Contains(Setup.TargetDir))
+                    text.Text = text.Text.Replace(Setup.TargetDir, @"C:\Users\…\AppData\Local\Programs\AIStatus");
                 StackPanel buttons = o as StackPanel;
-                if (buttons != null) ((Button)buttons.Children[0]).Content = "Установить";
+                Button install = buttons == null ? null : buttons.Children[0] as Button;
+                if (install != null) install.Content = Lang.T("Install", "Установить");
             }
             return window;
         }
@@ -103,6 +118,7 @@ namespace AiStatus
             // WPF starts the application object by itself; "Refresh" is greyed until the first load ends.
             FieldInfo loading = typeof(App).GetField("loading", Private);
             for (int i = 0; i < 40 && (bool)loading.GetValue(app); i++) Wait(500);
+            typeof(App).GetMethod("ApplyLanguage", Private).Invoke(app, null);
             Forms.ContextMenuStrip menu = (Forms.ContextMenuStrip)typeof(App).GetField("menu", Private).GetValue(app);
             menu.Show(new Drawing.Point(40, 40));
             Wait(400);
@@ -112,7 +128,6 @@ namespace AiStatus
                 b.Save(Path.Combine(folder, "windows-menu.png"));
             }
             menu.Close();
-            ((Forms.NotifyIcon)typeof(App).GetField("tray", Private).GetValue(app)).Dispose();
         }
 
         static void SaveTrayIcons()

@@ -22,6 +22,7 @@ namespace AiStatus
         static readonly string InstallDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\AIStatus");
         static readonly string ExePath = Path.Combine(InstallDir, Product.ExeName);
+        static readonly string SettingsPath = Path.Combine(InstallDir, Product.SettingsName);
         static readonly string StartMenuLink = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.Programs), Product.Name + ".lnk");
         static readonly string DesktopLink = Path.Combine(
@@ -40,6 +41,7 @@ namespace AiStatus
                 }
                 catch (Exception) { return 1; }
             }
+            Lang.Load(SettingsPath);
             Application app = new Application();
             if (uninstall) RunUninstallDialog();
             else app.Run(new SetupWindow());
@@ -53,16 +55,16 @@ namespace AiStatus
 
         static void RunUninstallDialog()
         {
-            if (MessageBox.Show("Удалить " + Product.Name + " с этого компьютера?", Product.Name,
+            if (MessageBox.Show(Lang.T("Remove " + Product.Name + " from this computer?", "Удалить " + Product.Name + " с этого компьютера?"), Product.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             try
             {
                 Uninstall();
-                MessageBox.Show(Product.Name + " удалён.", Product.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Product.Name + Lang.T(" has been removed.", " удалён."), Product.Name, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Не удалось удалить программу: " + ex.Message, Product.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Lang.T("Could not remove the program: ", "Не удалось удалить программу: ") + ex.Message, Product.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -109,9 +111,10 @@ namespace AiStatus
                 src.CopyTo(dst);
         }
 
-        /// <summary>Applies switches the user turned off when installing over an existing copy.</summary>
-        public static void ClearUnchecked(bool autostart, bool desktopLink)
+        /// <summary>Saves the language and applies switches turned off when installing over an existing copy.</summary>
+        public static void ApplyChoices(bool autostart, bool desktopLink)
         {
+            Lang.Save(SettingsPath);
             if (!autostart) Autostart.Set(ExePath, false);
             if (!desktopLink) File.Delete(DesktopLink);
         }
@@ -121,7 +124,7 @@ namespace AiStatus
             CloseRunning();
             // Only the files the program owns; the folder goes only if nothing else is in it.
             File.Delete(ExePath);
-            File.Delete(Path.Combine(InstallDir, Product.SettingsName));
+            File.Delete(SettingsPath);
             File.Delete(Path.Combine(InstallDir, Product.LicenseFile));
             File.Delete(StartMenuLink);
             File.Delete(DesktopLink);
@@ -157,7 +160,9 @@ namespace AiStatus
                 m.Dispose();
                 Thread.Sleep(100);
             }
-            throw new IOException("программа запущена и не закрывается. Закройте её через меню значка в трее.");
+            throw new IOException(Lang.T(
+                "the program is running and does not close. Quit it from the tray icon menu.",
+                "программа запущена и не закрывается. Закройте её через меню значка в трее."));
         }
 
         static void CreateLink(string path)
@@ -166,7 +171,7 @@ namespace AiStatus
             dynamic link = shell.CreateShortcut(path);
             link.TargetPath = ExePath;
             link.WorkingDirectory = InstallDir;
-            link.Description = "Лимиты Claude на рабочем столе";
+            link.Description = Lang.T("Claude limits on the desktop", "Лимиты Claude на рабочем столе");
             link.Save();
         }
 
@@ -178,10 +183,10 @@ namespace AiStatus
 
     public class SetupWindow : Window
     {
+        readonly bool update = Setup.IsInstalled;
+
         public SetupWindow()
         {
-            bool update = Setup.IsInstalled;
-            Title = "Установка " + Product.Name;
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -191,19 +196,50 @@ namespace AiStatus
             Foreground = SystemColors.WindowTextBrush;
             UseLayoutRounding = true;
 
+            Build(!update || Setup.AutostartOn, update && Setup.HasDesktopLink, true);
+        }
+
+        /// <summary>Fills the window in the current language.</summary>
+        void Build(bool autostartOn, bool desktopOn, bool launchOn)
+        {
+            Title = Lang.T("Install ", "Установка ") + Product.Name;
             StackPanel root = new StackPanel { Margin = new Thickness(24, 20, 24, 20), Width = 400 };
+
+            CheckBox autostart = Option(Lang.T("Start with Windows", "Запускать вместе с Windows"), autostartOn);
+            CheckBox desktop = Option(Lang.T("Create a desktop shortcut", "Создать ярлык на рабочем столе"), desktopOn);
+            CheckBox launch = Option(Lang.T("Run after installation", "Запустить после установки"), launchOn);
+
+            StackPanel languages = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
+            foreach (bool russian in new[] { false, true })
+            {
+                bool choice = russian;
+                RadioButton b = new RadioButton
+                {
+                    Content = choice ? "Русский" : "English",
+                    IsChecked = Lang.Russian == choice,
+                    Margin = new Thickness(0, 0, 24, 0),
+                    VerticalContentAlignment = VerticalAlignment.Center
+                };
+                b.Click += delegate
+                {
+                    Lang.Russian = choice;
+                    Build(autostart.IsChecked == true, desktop.IsChecked == true, launch.IsChecked == true);
+                };
+                languages.Children.Add(b);
+            }
+            root.Children.Add(languages);
+
             root.Children.Add(new TextBlock { Text = Product.Name + " " + Product.Version, FontSize = 22, FontWeight = FontWeights.SemiBold });
             root.Children.Add(new TextBlock
             {
-                Text = "Виджет с лимитами Claude. Для работы нужна консольная версия Claude Code (команда claude) с выполненным входом. Одного приложения Claude для Windows недостаточно.",
+                Text = Lang.T(
+                    "A widget with your Claude limits. It needs the Claude Code CLI (the claude command), signed in to your account. The Claude app for Windows alone is not enough.",
+                    "Виджет с лимитами Claude. Для работы нужна консольная версия Claude Code (команда claude) с выполненным входом. Одного приложения Claude для Windows недостаточно."),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 4, 0, 14)
             });
-            root.Children.Add(new TextBlock { Text = "Папка: " + Setup.TargetDir, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            root.Children.Add(new TextBlock { Text = Lang.T("Folder: ", "Папка: ") + Setup.TargetDir, FontSize = 12, TextWrapping = TextWrapping.Wrap });
 
-            CheckBox autostart = Option("Запускать вместе с Windows", !update || Setup.AutostartOn);
-            CheckBox desktop = Option("Создать ярлык на рабочем столе", update && Setup.HasDesktopLink);
-            CheckBox launch = Option("Запустить после установки", true);
             autostart.Margin = new Thickness(0, 18, 0, 0);
             root.Children.Add(autostart);
             root.Children.Add(desktop);
@@ -211,7 +247,8 @@ namespace AiStatus
 
             root.Children.Add(new TextBlock
             {
-                Text = "Бесплатно для некоммерческого использования. Устанавливая программу, вы принимаете условия "
+                Text = Lang.T("Free for noncommercial use. By installing the program you accept the terms of the ",
+                        "Бесплатно для некоммерческого использования. Устанавливая программу, вы принимаете условия ")
                     + Product.LicenseName + " (" + Product.LicenseUrl + ").",
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
@@ -224,22 +261,35 @@ namespace AiStatus
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 24, 0, 0)
             };
-            Button install = new Button { Content = update ? "Обновить" : "Установить", Padding = new Thickness(18, 5, 18, 5), IsDefault = true };
-            Button cancel = new Button { Content = "Отмена", Padding = new Thickness(18, 5, 18, 5), Margin = new Thickness(8, 0, 0, 0), IsCancel = true };
+            Button install = new Button
+            {
+                Content = update ? Lang.T("Update", "Обновить") : Lang.T("Install", "Установить"),
+                Padding = new Thickness(18, 5, 18, 5),
+                IsDefault = true
+            };
+            Button cancel = new Button
+            {
+                Content = Lang.T("Cancel", "Отмена"),
+                Padding = new Thickness(18, 5, 18, 5),
+                Margin = new Thickness(8, 0, 0, 0),
+                IsCancel = true
+            };
             cancel.Click += delegate { Close(); };
             install.Click += delegate
             {
                 try
                 {
                     Setup.Install(autostart.IsChecked == true, desktop.IsChecked == true);
-                    Setup.ClearUnchecked(autostart.IsChecked == true, desktop.IsChecked == true);
+                    Setup.ApplyChoices(autostart.IsChecked == true, desktop.IsChecked == true);
                     if (launch.IsChecked == true) Setup.Launch();
-                    else MessageBox.Show(this, "Готово. Программа есть в меню «Пуск».", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    else MessageBox.Show(this, Lang.T("Done. The program is in the Start menu.", "Готово. Программа есть в меню «Пуск»."),
+                        Title, MessageBoxButton.OK, MessageBoxImage.Information);
                     Close();
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, "Установка не удалась: " + ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(this, Lang.T("Installation failed: ", "Установка не удалась: ") + ex.Message,
+                        Title, MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };
             buttons.Children.Add(install);

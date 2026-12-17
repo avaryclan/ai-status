@@ -10,7 +10,7 @@ using Forms = System.Windows.Forms;
 
 namespace AiStatus
 {
-    /// <summary>settings.ini next to the program: window position and switches.</summary>
+    /// <summary>settings.ini next to the program: window position, switches and the language (see Lang).</summary>
     public class Settings
     {
         static readonly string FilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Product.SettingsName);
@@ -22,6 +22,7 @@ namespace AiStatus
 
         public static Settings Load()
         {
+            Lang.Load(FilePath);
             Settings s = new Settings();
             try
             {
@@ -52,6 +53,7 @@ namespace AiStatus
             {
                 File.WriteAllLines(FilePath, new[]
                 {
+                    Lang.SettingsLine,
                     "left=" + (Left == null ? "" : Left.Value.ToString(inv)),
                     "top=" + (Top == null ? "" : Top.Value.ToString(inv)),
                     "ontop=" + (OnTop ? "1" : "0"),
@@ -72,11 +74,19 @@ namespace AiStatus
         readonly DispatcherTimer timer = new DispatcherTimer();
         readonly Forms.NotifyIcon tray = new Forms.NotifyIcon();
         readonly Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
+        readonly Forms.ToolStripMenuItem refreshItem = new Forms.ToolStripMenuItem();
+        readonly Forms.ToolStripMenuItem showItem = new Forms.ToolStripMenuItem();
+        readonly Forms.ToolStripMenuItem viewItem = new Forms.ToolStripMenuItem();
+        readonly Forms.ToolStripMenuItem briefItem = new Forms.ToolStripMenuItem();
+        readonly Forms.ToolStripMenuItem detailedItem = new Forms.ToolStripMenuItem();
+        readonly Forms.ToolStripMenuItem settingsItem = new Forms.ToolStripMenuItem();
+        readonly Forms.ToolStripMenuItem aboutItem = new Forms.ToolStripMenuItem();
+        readonly Forms.ToolStripMenuItem exitItem = new Forms.ToolStripMenuItem();
         WidgetWindow widget;
         SettingsWindow settingsWindow;
         AboutWindow aboutWindow;
         UsageData data;
-        string error;
+        Phrase error;
         bool loading;
         bool exiting;
         IntPtr iconHandle;
@@ -171,34 +181,47 @@ namespace AiStatus
 
         void BuildMenu()
         {
-            Forms.ToolStripMenuItem refresh = new Forms.ToolStripMenuItem("Обновить сейчас");
-            refresh.Click += delegate { Refresh(); };
-            Forms.ToolStripMenuItem show = new Forms.ToolStripMenuItem("Показывать виджет");
-            show.Click += delegate { ToggleWidget(); };
-            Forms.ToolStripMenuItem view = new Forms.ToolStripMenuItem("Вид");
-            Forms.ToolStripMenuItem brief = new Forms.ToolStripMenuItem("Кратко");
-            brief.Click += delegate { SetDetailed(false); };
-            Forms.ToolStripMenuItem full = new Forms.ToolStripMenuItem("Подробно");
-            full.Click += delegate { SetDetailed(true); };
-            view.DropDownItems.AddRange(new Forms.ToolStripItem[] { brief, full });
-            Forms.ToolStripMenuItem options = new Forms.ToolStripMenuItem("Настройки…");
-            options.Click += delegate { ShowSettings(); };
-            Forms.ToolStripMenuItem about = new Forms.ToolStripMenuItem("О программе");
-            about.Click += delegate { ShowAbout(); };
-            Forms.ToolStripMenuItem exit = new Forms.ToolStripMenuItem("Выход");
-            exit.Click += delegate { Quit(); };
+            refreshItem.Click += delegate { Refresh(); };
+            showItem.Click += delegate { ToggleWidget(); };
+            briefItem.Click += delegate { SetDetailed(false); };
+            detailedItem.Click += delegate { SetDetailed(true); };
+            settingsItem.Click += delegate { ShowSettings(); };
+            aboutItem.Click += delegate { ShowAbout(); };
+            exitItem.Click += delegate { Quit(); };
 
+            viewItem.DropDownItems.AddRange(new Forms.ToolStripItem[] { briefItem, detailedItem });
             menu.Items.AddRange(new Forms.ToolStripItem[]
             {
-                refresh, show, view, options, about, new Forms.ToolStripSeparator(), exit
+                refreshItem, showItem, viewItem, settingsItem, aboutItem, new Forms.ToolStripSeparator(), exitItem
             });
             menu.Opening += delegate
             {
-                show.Checked = widget.IsVisible;
-                brief.Checked = !settings.Detailed;
-                full.Checked = settings.Detailed;
-                refresh.Enabled = !loading;
+                showItem.Checked = widget.IsVisible;
+                briefItem.Checked = !settings.Detailed;
+                detailedItem.Checked = settings.Detailed;
+                refreshItem.Enabled = !loading;
             };
+            NameMenuItems();
+        }
+
+        void NameMenuItems()
+        {
+            refreshItem.Text = Lang.T("Refresh now", "Обновить сейчас");
+            showItem.Text = Lang.T("Show the widget", "Показывать виджет");
+            viewItem.Text = Lang.T("View", "Вид");
+            briefItem.Text = Lang.T("Brief", "Кратко");
+            detailedItem.Text = Lang.T("Detailed", "Подробно");
+            settingsItem.Text = Lang.T("Settings…", "Настройки…");
+            aboutItem.Text = Lang.T("About", "О программе");
+            exitItem.Text = Lang.T("Quit", "Выход");
+        }
+
+        void ApplyLanguage()
+        {
+            NameMenuItems();
+            widget.Update(data, error);
+            UpdateTray();
+            if (aboutWindow != null) aboutWindow.Close();
         }
 
         void Quit()
@@ -235,7 +258,7 @@ namespace AiStatus
                 {
                     widget.AlwaysOnTop = settings.OnTop;
                     widget.Detailed = settings.Detailed;
-                });
+                }, ApplyLanguage);
                 settingsWindow.Closed += delegate { settingsWindow = null; };
                 settingsWindow.Show();
             }
@@ -261,15 +284,15 @@ namespace AiStatus
             ThreadPool.QueueUserWorkItem(delegate
             {
                 UsageData fresh = null;
-                string failure = null;
+                Phrase failure = null;
                 try { fresh = UsageReader.Read(); }
-                catch (UsageException ex) { failure = ex.Message; }
-                catch (Exception) { failure = "Не удалось запустить Claude Code"; }
+                catch (UsageException ex) { failure = ex.Reason; }
+                catch (Exception) { failure = new Phrase("Could not start Claude Code", "Не удалось запустить Claude Code"); }
                 Dispatcher.BeginInvoke(new Action(delegate { OnLoaded(fresh, failure); }));
             });
         }
 
-        void OnLoaded(UsageData fresh, string failure)
+        void OnLoaded(UsageData fresh, Phrase failure)
         {
             loading = false;
             if (fresh != null) data = fresh;
@@ -302,8 +325,8 @@ namespace AiStatus
 
             string text;
             DateTime now = DateTime.Now;
-            if (data == null) text = error ?? Product.Name + ": загрузка…";
-            else text = "Claude: 5 часов " + data.Session.Percent + "%, неделя " + data.Week.Percent + "%\n"
+            if (data == null) text = error != null ? error.ToString() : Product.Name + Lang.T(": loading…", ": загрузка…");
+            else text = Lang.T("Claude: 5 hours ", "Claude: 5 часов ") + data.Session.Percent + Lang.T("%, week ", "%, неделя ") + data.Week.Percent + "%\n"
                 + data.Session.ResetText(now);
             tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;   // NotifyIcon limit
         }

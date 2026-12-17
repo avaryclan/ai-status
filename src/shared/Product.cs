@@ -16,7 +16,7 @@ namespace AiStatus
     /// <summary>What the program and its installer have to agree on.</summary>
     public static class Product
     {
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
         public const string Name = "AI Status";
         public const string Author = "Voroshilov Dmitriy";
         public const string AuthorEmail = "avaryclan@gmail.com";

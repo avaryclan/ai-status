@@ -1,50 +1,53 @@
 # AI Status
 
-Виджет для рабочего стола Windows и macOS: сколько уже израсходовано из лимитов Claude за 5-часовое окно и за неделю.
-Процент 5-часового окна всегда виден в трее или в строке меню.
+**English** · [Русский](README.ru.md)
 
-<img src="docs/images/windows-widget-brief.png" width="286" alt="Краткий вид"> <img src="docs/images/windows-widget-detailed.png" width="286" alt="Подробный вид">
+A desktop widget for Windows and macOS that shows how much of your Claude limits you have used: in the current 5-hour
+window and this week. The 5-hour percentage is always visible in the tray or the menu bar.
 
-- Два бублика с процентами и временем сброса; цвет меняется с 70 и с 90 %.
-- Краткий вид и подробный: с учётной записью, подпиской и балансом.
-- Автозапуск, запуск свёрнутым, режим «поверх всех окон».
-- Не тратит токены и не читает пароли и ключи.
+<img src="docs/images/en/windows-widget-brief.png" width="286" alt="Brief view"> <img src="docs/images/en/windows-widget-detailed.png" width="286" alt="Detailed view">
 
-## Установка
+- Two rings with percentages and reset times; the colour changes at 70% and 90%.
+- A brief view and a detailed one with the account, plan and balance.
+- English and Russian interface.
+- Starts with the system, hidden if you like; can stay on top of all windows.
+- Spends no tokens and does not read passwords or keys.
 
-Нужна **консольная версия Claude Code** (команда `claude`) с выполненным входом.
+## Installation
 
-| Система | Файл на странице релизов |
+You need the **Claude Code CLI** (the `claude` command), signed in to your account.
+
+| System | File on the releases page |
 |---|---|
-| Windows 10 и 11 | `AIStatusSetup.exe` (установщик) или `AIStatus.exe` (без установки) |
-| macOS 13 и новее | `AIStatus.dmg` |
+| Windows 10 and 11 | `AIStatusSetup.exe` (installer) or `AIStatus.exe` (portable) |
+| macOS 13 and later | `AIStatus.dmg` |
 
-Файлы не подписаны, поэтому при первом запуске система предупредит об этом. Как разрешить запуск и что означают все
-параметры, написано в [справке](docs/HELP.md).
+The files are not signed, so the system warns you on the first run. The [help](docs/HELP.md) explains how to allow it and
+what all the settings do.
 
-## Сборка
+## Building
 
-**Windows:** `build.cmd`. Хватает компилятора, встроенного в систему. Результат в `dist`.
+**Windows:** `build.cmd`. The compiler that ships with the system is enough. The result is in `dist`.
 
-**macOS:** `bash macos/build.sh`, нужен Xcode. Проверки: `cd macos && swift test`.
+**macOS:** `bash macos/build.sh`, needs Xcode. Tests: `cd macos && swift test`.
 
-| Папка | Что в ней |
+| Folder | What is in it |
 |---|---|
-| `src/app`, `src/setup`, `src/shared` | программа и установщик для Windows (C#, WPF) |
-| `macos` | программа для macOS (Swift, AppKit и SwiftUI) |
-| `tools` | рисование иконки и снимков для справки |
-| `docs` | справка и описания релизов |
+| `src/app`, `src/setup`, `src/shared` | the Windows program and installer (C#, WPF) |
+| `macos` | the macOS program (Swift, AppKit and SwiftUI) |
+| `tools` | drawing of the icon and the help pictures |
+| `docs` | help and release notes |
 
-Обе версии собираются на GitHub при каждой отправке в `main`. Чтобы выпустить релиз:
+GitHub builds both versions on every push to `main`. To make a release:
 
-1. Поменяйте `Version` в `src/shared/Product.cs`, она общая для обеих систем.
-2. Дополните `CHANGELOG.md` и добавьте `docs/releases/vX.Y.Z.md`.
-3. Отправьте метку `vX.Y.Z`. GitHub соберёт файлы и создаст черновик релиза, его останется проверить и опубликовать.
+1. Change `Version` in `src/shared/Product.cs`; both systems share it.
+2. Update `CHANGELOG.md` and add `docs/releases/vX.Y.Z.md`.
+3. Push the tag `vX.Y.Z`. GitHub builds the files and creates a draft release for you to check and publish.
 
-## Лицензия
+## License
 
 © 2026 Voroshilov Dmitriy, avaryclan@gmail.com
 
-Бесплатно для некоммерческого использования: [PolyForm Noncommercial License 1.0.0](LICENSE.txt).
+Free for noncommercial use: [PolyForm Noncommercial License 1.0.0](LICENSE.txt).
 
-Неофициальная программа, не связана с компанией Anthropic. Claude — товарный знак Anthropic.
+An unofficial program, not affiliated with Anthropic. Claude is a trademark of Anthropic.

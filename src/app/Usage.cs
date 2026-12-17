@@ -19,10 +19,11 @@ namespace AiStatus
         {
             if (ResetsAt == null) return "";
             DateTime t = ResetsAt.Value;
-            CultureInfo ru = CultureInfo.GetCultureInfo("ru-RU");
-            if (t.Date == now.Date) return "сброс в " + t.ToString("HH:mm", ru);
-            if (t.Date == now.Date.AddDays(1)) return "сброс завтра, " + t.ToString("HH:mm", ru);
-            return "сброс " + t.ToString("ddd, HH:mm", ru).ToLower(ru);
+            string time = t.ToString("HH:mm", CultureInfo.InvariantCulture);
+            if (t.Date == now.Date) return Lang.T("resets at ", "сброс в ") + time;
+            if (t.Date == now.Date.AddDays(1)) return Lang.T("resets tomorrow, ", "сброс завтра, ") + time;
+            string day = t.ToString("ddd", CultureInfo.GetCultureInfo(Lang.T("en-US", "ru-RU")));
+            return Lang.T("resets " + day, "сброс " + day.ToLowerInvariant()) + ", " + time;
         }
     }
 
@@ -45,10 +46,10 @@ namespace AiStatus
 
         public string BalanceText()
         {
-            if (!Enabled) return "доплата отключена";
+            if (!Enabled) return Lang.T("extra usage is off", "доплата отключена");
             if (Limit != null)
-                return Money(Math.Max(0, Limit.Value - (Used ?? 0))) + " из " + Money(Limit.Value);
-            return Used != null ? "расход " + Money(Used.Value) : "без лимита";
+                return Money(Math.Max(0, Limit.Value - (Used ?? 0))) + Lang.T(" of ", " из ") + Money(Limit.Value);
+            return Used != null ? Lang.T("spent ", "расход ") + Money(Used.Value) : Lang.T("no limit", "без лимита");
         }
 
         string Money(decimal minor)
@@ -61,7 +62,12 @@ namespace AiStatus
 
     public class UsageException : Exception
     {
-        public UsageException(string message) : base(message) { }
+        public readonly Phrase Reason;
+
+        public UsageException(string en, string ru) : base(en)
+        {
+            Reason = new Phrase(en, ru);
+        }
     }
 
     /// <summary>
@@ -81,7 +87,8 @@ namespace AiStatus
             if (data == null)
             {
                 bool signedOut = account != null && Equals(Get(account, "loggedIn"), false);
-                throw new UsageException(signedOut ? "Нужен вход: запустите claude" : "Лимиты недоступны");
+                if (signedOut) throw new UsageException("Sign in first: run claude", "Нужен вход: запустите claude");
+                throw new UsageException("The limits are not available", "Лимиты недоступны");
             }
             if (account != null)
             {
@@ -168,7 +175,7 @@ namespace AiStatus
         static string RunCli(string args)
         {
             string exe = FindCli();
-            if (exe == null) throw new UsageException("Не найден Claude Code CLI (команда claude)");
+            if (exe == null) throw new UsageException("Claude Code CLI (the claude command) not found", "Не найден Claude Code CLI (команда claude)");
 
             ProcessStartInfo psi = new ProcessStartInfo();
             if (exe.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase))
@@ -217,7 +224,7 @@ namespace AiStatus
                 if (!p.WaitForExit(TimeoutMs))
                 {
                     try { p.Kill(); } catch (Exception) { }
-                    throw new UsageException("Claude Code не отвечает");
+                    throw new UsageException("Claude Code does not respond", "Claude Code не отвечает");
                 }
                 p.WaitForExit();   // flush the redirected streams
             }

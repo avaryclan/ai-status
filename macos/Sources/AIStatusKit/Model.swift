@@ -16,7 +16,14 @@ public enum Product {
 @MainActor
 final class Model: ObservableObject {
     @Published var data: UsageData?
-    @Published var error: String?
+    @Published var error: Phrase?
+
+    @Published var russian: Bool {
+        didSet {
+            Lang.russian = russian
+            defaults.set(russian ? "ru" : "en", forKey: "language")
+        }
+    }
 
     @Published var detailed: Bool { didSet { defaults.set(detailed, forKey: "detailed") } }
     @Published var onTop: Bool { didSet { defaults.set(onTop, forKey: "onTop") } }
@@ -26,19 +33,21 @@ final class Model: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        russian = defaults.string(forKey: "language") == "ru"
         detailed = defaults.bool(forKey: "detailed")
         onTop = defaults.bool(forKey: "onTop")
         startHidden = defaults.bool(forKey: "startHidden")
+        Lang.russian = russian
     }
 
     var stale: Bool { error != nil }
 
     var statusLine: String? {
-        guard let error else { return data == nil ? "Загрузка…" : nil }
-        guard let data else { return error }
+        guard let error else { return data == nil ? tr("Loading…", "Загрузка…") : nil }
+        guard let data else { return error.text }
         let format = DateFormatter()
         format.dateFormat = "HH:mm"
-        return "\(error) · данные от \(format.string(from: data.fetchedAt))"
+        return error.text + tr(" · data from ", " · данные от ") + format.string(from: data.fetchedAt)
     }
 
     // Login item. The system keeps this switch, so it is read back rather than stored.
