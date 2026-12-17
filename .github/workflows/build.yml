@@ -35,7 +35,12 @@ jobs:
         working-directory: macos
         run: |
           mkdir -p "$RUNNER_TEMP/snapshots"
-          SNAPSHOTS="$RUNNER_TEMP/snapshots" swift test
+          # Errors are repeated as annotations, which can be read without opening the log.
+          set -o pipefail
+          SNAPSHOTS="$RUNNER_TEMP/snapshots" swift test 2>&1 | tee "$RUNNER_TEMP/test.log" || {
+            grep -E 'error:|Fatal|signal code' "$RUNNER_TEMP/test.log" | sort -u | head -9 | sed 's/^/::error::/'
+            exit 1
+          }
       - run: bash macos/build.sh
       - name: Run the packed program
         run: bash macos/smoke-test.sh "$RUNNER_TEMP/snapshots"
