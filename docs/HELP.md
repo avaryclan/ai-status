@@ -46,7 +46,10 @@ You can also do without the installer: `AIStatus.exe` runs from any folder and k
 |---|---|
 | <img src="images/en/windows-widget-brief.png" width="286" alt="Brief view"> | <img src="images/en/windows-widget-detailed.png" width="286" alt="Detailed view"> |
 
-The pictures show the dark theme. The widget follows the light or dark theme of the system, and looks the same on the Mac.
+The pictures show the dark theme on Windows. The widget follows the light or dark theme of the system. On the Mac it looks
+the same:
+
+<img src="images/en/macos-widget.png" width="284" alt="The widget on macOS in the light theme">
 
 - **5 hours.** How much of the current 5-hour window is used. Claude has no daily limit, only this rolling window.
 - **Week.** How much of the weekly limit for all models is used.
@@ -94,7 +97,9 @@ Opens with a right click on the icon or on the widget.
 
 They take effect at once, there is nothing to save.
 
-<img src="images/en/windows-settings.png" width="370" alt="Settings window">
+| Windows | macOS |
+|---|---|
+| <img src="images/en/windows-settings.png" width="370" alt="Settings on Windows"> | <img src="images/en/macos-settings.png" width="400" alt="Settings on macOS"> |
 
 | Setting | Default | What it does |
 |---|---|---|
